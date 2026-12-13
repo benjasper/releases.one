@@ -41,10 +41,14 @@ var (
 	RssFeedType  FeedType = "application/rss+xml"
 )
 
-const (
-	githubFaviconICOURL = "https://github.com/favicon.ico"
-	githubFaviconPNGURL = "https://github.githubassets.com/favicons/favicon.png"
-)
+//go:embed assets/favicon.svg
+var faviconSVG []byte
+
+//go:embed assets/favicon.png
+var faviconPNG []byte
+
+//go:embed assets/favicon.ico
+var faviconICO []byte
 
 type Server struct {
 	config            *config.Config
@@ -128,8 +132,20 @@ func (s *Server) Start() {
 		w.Write(indexHtml.Bytes())
 	})
 	mux.Handle("/assets/", http.FileServerFS(*s.distFS))
+	mux.HandleFunc("/favicon.svg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(faviconSVG)
+	})
+	mux.HandleFunc("/favicon.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(faviconPNG)
+	})
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, githubFaviconICOURL, http.StatusFound)
+		w.Header().Set("Content-Type", "image/x-icon")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(faviconICO)
 	})
 
 	s.ScheduleJobs()
@@ -416,9 +432,9 @@ func (s *Server) GetFeed(w http.ResponseWriter, r *http.Request, feedType FeedTy
 		Description: "A list of all the releases for all of your starred GitHub repositories",
 		Updated:     user.LastSyncedAt,
 		Image: &feeds.Image{
-			Url:   githubFaviconPNGURL,
+			Url:   s.baseURL.JoinPath("favicon.png").String(),
 			Title: "GitHub Releases",
-			Link:  "https://releases.one",
+			Link:  s.baseURL.String(),
 		},
 	}
 
