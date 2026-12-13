@@ -41,7 +41,7 @@ var (
 	RssFeedType  FeedType = "application/rss+xml"
 )
 
-const githubFaviconPNGURL = "https://github.githubassets.com/favicons/favicon.png"
+const githubFaviconSVGURL = "https://github.githubassets.com/favicons/favicon.svg"
 
 //go:embed assets/favicon.svg
 var faviconSVG []byte
@@ -434,7 +434,7 @@ func (s *Server) GetFeed(w http.ResponseWriter, r *http.Request, feedType FeedTy
 		Description: "A list of all the releases for all of your starred GitHub repositories",
 		Updated:     user.LastSyncedAt,
 		Image: &feeds.Image{
-			Url:   githubFaviconPNGURL,
+			Url:   githubFaviconSVGURL,
 			Title: "GitHub Releases",
 			Link:  "https://releases.one",
 		},
