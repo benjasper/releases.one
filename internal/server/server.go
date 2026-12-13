@@ -41,6 +41,11 @@ var (
 	RssFeedType  FeedType = "application/rss+xml"
 )
 
+const (
+	githubFaviconICOURL = "https://github.com/favicon.ico"
+	githubFaviconPNGURL = "https://github.githubassets.com/favicons/favicon.png"
+)
+
 type Server struct {
 	config            *config.Config
 	repository        *repository.Queries
@@ -49,10 +54,9 @@ type Server struct {
 	baseURL           *url.URL
 	distFS            *fs.FS
 	indexHTML         []byte
-	faviconICO        []byte
 }
 
-func NewServer(config *config.Config, repository *repository.Queries, githubOAuthConfig *oauth2.Config, baseURL *url.URL, distFS *fs.FS, indexHTML []byte, faviconICO []byte) *Server {
+func NewServer(config *config.Config, repository *repository.Queries, githubOAuthConfig *oauth2.Config, baseURL *url.URL, distFS *fs.FS, indexHTML []byte) *Server {
 	return &Server{
 		config:            config,
 		repository:        repository,
@@ -61,7 +65,6 @@ func NewServer(config *config.Config, repository *repository.Queries, githubOAut
 		baseURL:           baseURL,
 		distFS:            distFS,
 		indexHTML:         indexHTML,
-		faviconICO:        faviconICO,
 	}
 }
 
@@ -126,9 +129,7 @@ func (s *Server) Start() {
 	})
 	mux.Handle("/assets/", http.FileServerFS(*s.distFS))
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/x-icon")
-		w.Header().Set("Cache-Control", "public, max-age=86400")
-		w.Write(s.faviconICO)
+		http.Redirect(w, r, githubFaviconICOURL, http.StatusFound)
 	})
 
 	s.ScheduleJobs()
@@ -414,6 +415,11 @@ func (s *Server) GetFeed(w http.ResponseWriter, r *http.Request, feedType FeedTy
 		Link:        &feeds.Link{Href: "https://releases.one"},
 		Description: "A list of all the releases for all of your starred GitHub repositories",
 		Updated:     user.LastSyncedAt,
+		Image: &feeds.Image{
+			Url:   githubFaviconPNGURL,
+			Title: "GitHub Releases",
+			Link:  "https://releases.one",
+		},
 	}
 
 	if user.GithubTokenInvalidAt.Valid {
@@ -457,24 +463,25 @@ func (s *Server) GetFeed(w http.ResponseWriter, r *http.Request, feedType FeedTy
 		feed.Add(feedItem)
 	}
 
-	var responseBody string
-	if feedType == RssFeedType {
-		responseBody, err = feed.ToRss()
-		if err != nil {
-			http.Error(w, "Failed to convert feed to rss: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/rss+xml")
-	} else {
-		responseBody, err = feed.ToAtom()
-		if err != nil {
-			http.Error(w, "Failed to convert feed to atom: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/atom+xml")
+	responseBody, err := renderFeed(feed, feedType)
+	if err != nil {
+		http.Error(w, "Failed to render feed: "+err.Error(), http.StatusInternalServerError)
+		return
 	}
 
+	w.Header().Set("Content-Type", string(feedType))
 	w.Write([]byte(responseBody))
+}
+
+func renderFeed(feed *feeds.Feed, feedType FeedType) (string, error) {
+	if feedType == RssFeedType {
+		return feed.ToRss()
+	}
+
+	atomFeed := (&feeds.Atom{Feed: feed}).AtomFeed()
+	if feed.Image != nil {
+		atomFeed.Icon = feed.Image.Url
+	}
+
+	return feeds.ToXML(atomFeed)
 }
