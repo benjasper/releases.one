@@ -37,3 +37,15 @@ func TestRenderFeedIncludesFavicon(t *testing.T) {
 		t.Fatalf("expected Atom feed to contain favicon icon URL, got:\n%s", atomXML)
 	}
 }
+
+func TestEmbeddedFaviconsExist(t *testing.T) {
+	if len(faviconSVG) == 0 || !strings.Contains(string(faviconSVG), "<svg") {
+		t.Fatalf("expected embedded favicon.svg to contain SVG markup")
+	}
+	if len(faviconPNG) == 0 {
+		t.Fatalf("expected embedded favicon.png to be non-empty")
+	}
+	if len(faviconICO) == 0 {
+		t.Fatalf("expected embedded favicon.ico to be non-empty")
+	}
+}
