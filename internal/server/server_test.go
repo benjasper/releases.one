@@ -9,14 +9,13 @@ import (
 )
 
 func TestRenderFeedIncludesFavicon(t *testing.T) {
-	faviconURL := "https://releases.one/favicon.png"
 	feed := &feeds.Feed{
 		Title:       "GitHub Releases",
 		Link:        &feeds.Link{Href: "https://releases.one"},
 		Description: "A list of all the releases for all of your starred GitHub repositories",
 		Updated:     time.Unix(0, 0).UTC(),
 		Image: &feeds.Image{
-			Url:   faviconURL,
+			Url:   githubFaviconPNGURL,
 			Title: "GitHub Releases",
 			Link:  "https://releases.one",
 		},
@@ -26,7 +25,7 @@ func TestRenderFeedIncludesFavicon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderFeed RSS failed: %v", err)
 	}
-	if !strings.Contains(rssXML, "<url>"+faviconURL+"</url>") {
+	if !strings.Contains(rssXML, "<url>"+githubFaviconPNGURL+"</url>") {
 		t.Fatalf("expected RSS feed to contain favicon image URL, got:\n%s", rssXML)
 	}
 
@@ -34,7 +33,7 @@ func TestRenderFeedIncludesFavicon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderFeed Atom failed: %v", err)
 	}
-	if !strings.Contains(atomXML, "<icon>"+faviconURL+"</icon>") {
+	if !strings.Contains(atomXML, "<icon>"+githubFaviconPNGURL+"</icon>") {
 		t.Fatalf("expected Atom feed to contain favicon icon URL, got:\n%s", atomXML)
 	}
 }
